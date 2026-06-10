@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Satış ve Pazarlama — Soru Bankası (Vize & Final)</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#283548; --txt:#e2e8f0; --muted:#94a3b8;
+    --acc:#6366f1; --acc2:#818cf8; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b;
+    --vize:#0ea5e9; --final:#f43f5e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--txt); min-height:100vh;}
+  .wrap{max-width:760px; margin:0 auto; padding:12px 14px 90px;}
+  header{text-align:center; padding:14px 0 6px;}
+  header h1{font-size:1.25rem; background:linear-gradient(90deg,#818cf8,#f472b6); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  header p{color:var(--muted); font-size:.78rem; margin-top:2px;}
+
+  .tabs{display:flex; gap:8px; margin:14px 0;}
+  .tab{flex:1; padding:11px; border:none; border-radius:12px; background:var(--card); color:var(--muted); font-size:.95rem; font-weight:600; cursor:pointer; transition:.2s;}
+  .tab.active{background:var(--acc); color:#fff;}
+
+  /* controls */
+  .controls{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center;}
+  select{flex:1; min-width:150px; padding:10px 12px; border-radius:10px; border:1px solid #334155; background:var(--card); color:var(--txt); font-size:.9rem;}
+  .toggle{display:flex; align-items:center; gap:6px; background:var(--card); padding:8px 12px; border-radius:10px; cursor:pointer; font-size:.82rem; user-select:none; border:1px solid #334155;}
+  .toggle input[type=checkbox]{accent-color:var(--acc); width:17px; height:17px; cursor:pointer;}
+  .toggle input[type=range]{accent-color:var(--acc); width:80px; cursor:pointer;}
+  .btn{padding:10px 14px; border:none; border-radius:10px; background:var(--card2); color:var(--txt); font-size:.85rem; font-weight:600; cursor:pointer;}
+  .btn.primary{background:var(--acc); color:#fff;}
+  .btn.danger{background:#7f1d1d;}
+
+  /* question card */
+  .qcard{background:var(--card); border-radius:16px; padding:18px; box-shadow:0 4px 20px rgba(0,0,0,.3); touch-action:pan-y; animation:fadeIn .25s;}
+  @keyframes fadeIn{from{opacity:0; transform:translateX(12px);} to{opacity:1; transform:none;}}
+  .badges{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;}
+  .badge{font-size:.68rem; font-weight:700; padding:4px 10px; border-radius:99px; letter-spacing:.3px;}
+  .b-ch{background:#312e81; color:#c7d2fe;}
+  .b-vize{background:#0c4a6e; color:#7dd3fc;}
+  .b-final{background:#881337; color:#fda4af;}
+  .b-page{background:#374151; color:#d1d5db;}
+  .qtext{font-size:1rem; line-height:1.55; margin-bottom:16px; white-space:pre-line;}
+  .opts{display:flex; flex-direction:column; gap:8px;}
+  .opt{display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:11px; background:var(--card2); border:2px solid transparent; cursor:pointer; font-size:.92rem; line-height:1.4; transition:.15s;}
+  .opt .letter{font-weight:800; color:var(--acc2); min-width:20px;}
+  .opt:hover{border-color:#475569;}
+  .opt.correct{background:#14532d; border-color:var(--ok);}
+  .opt.correct .letter{color:#86efac;}
+  .opt.wrong{background:#5f1d1d; border-color:var(--bad);}
+  .opt.selected{border-color:var(--acc);}
+  .opt.locked{cursor:default;}
+  .expl{margin-top:14px; padding:12px 14px; border-radius:11px; background:#1c2c1e; border-left:4px solid var(--ok); font-size:.85rem; line-height:1.5; color:#bbf7d0;}
+
+  /* nav */
+  .navrow{display:flex; gap:8px; margin-top:14px;}
+  .navrow .btn{flex:1; padding:13px;}
+  .counter{text-align:center; color:var(--muted); font-size:.8rem; margin-top:10px;}
+  .swipehint{text-align:center; color:#475569; font-size:.72rem; margin-top:4px;}
+
+  /* grid */
+  .gridtitle{margin:18px 0 8px; font-size:.8rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.5px;}
+  .qgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(42px,1fr)); gap:6px;}
+  .qbox{aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:9px; background:var(--card2); color:var(--muted); font-size:.8rem; font-weight:700; cursor:pointer; border:2px solid transparent; transition:.15s;}
+  .qbox.current{border-color:var(--acc); color:#fff;}
+  .qbox.ok{background:#14532d; color:#86efac;}
+  .qbox.bad{background:#5f1d1d; color:#fca5a5;}
+  .qbox.learn{background:#312e81; color:#c7d2fe;}
+
+  /* result */
+  .result{background:var(--card); border-radius:16px; padding:28px 20px; text-align:center; animation:fadeIn .3s;}
+  .result h2{font-size:1.4rem; margin-bottom:6px;}
+  .score-ring{font-size:3rem; font-weight:800; margin:14px 0;}
+  .rstats{display:flex; justify-content:center; gap:18px; margin:14px 0 20px; flex-wrap:wrap;}
+  .rstat{background:var(--card2); border-radius:12px; padding:12px 18px; min-width:90px;}
+  .rstat .num{font-size:1.5rem; font-weight:800;}
+  .rstat .lbl{font-size:.72rem; color:var(--muted);}
+  .num.g{color:var(--ok);} .num.r{color:var(--bad);} .num.y{color:var(--warn);}
+
+  /* auto badge */
+  .autobadge{display:none; position:fixed; top:10px; right:10px; background:var(--acc); color:#fff; font-size:.7rem; font-weight:700; padding:6px 12px; border-radius:99px; z-index:50; animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.6;}}
+
+  /* summary tab */
+  .sumpills{display:flex; gap:7px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px; scrollbar-width:thin;}
+  .pill{flex-shrink:0; padding:8px 14px; border-radius:99px; border:1px solid #334155; background:var(--card); color:var(--muted); font-size:.8rem; font-weight:600; cursor:pointer; white-space:nowrap;}
+  .pill.active{background:var(--acc); color:#fff; border-color:var(--acc);}
+  .sumcard{background:var(--card); border-radius:16px; padding:20px; line-height:1.65; font-size:.92rem; animation:fadeIn .25s;}
+  .sumcard h2{font-size:1.05rem; margin-bottom:4px; color:#c7d2fe;}
+  .sumcard .sub{color:var(--muted); font-size:.75rem; margin-bottom:14px;}
+  .sumcard h3{font-size:.92rem; color:#fda4af; margin:16px 0 6px;}
+  .sumcard ul{padding-left:20px; margin:6px 0;}
+  .sumcard li{margin-bottom:5px;}
+  .sumcard b{color:#fcd34d;}
+  .sumcard p{margin-bottom:8px;}
+  .note{background:#1e2a3f; border-left:4px solid var(--vize); border-radius:8px; padding:10px 14px; font-size:.82rem; color:var(--muted); margin-bottom:12px;}
+  @media(max-width:480px){ .qtext{font-size:.93rem;} .opt{font-size:.86rem;} }
+</style>
+</head>
+<body>
+<div class="autobadge" id="autoBadge">▶ Otomatik geçiş aktif</div>
+<div class="wrap">
+  <header>
+    <h1>📚 Satış ve Pazarlama Soru Bankası</h1>
+    <p>Nur Demirbaş Hergüner — Slayt sonu soruları • Vize (Ch 1–5) & Final (Ch 6–10)</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" id="tabQuiz" onclick="switchTab('quiz')">📝 Sorular</button>
+    <button class="tab" id="tabSum" onclick="switchTab('sum')">📖 Özetler</button>
+  </div>
+
+  <!-- ============ QUIZ ============ -->
+  <div id="quizView">
+    <div class="controls">
+      <select id="filterSel" onchange="restart()">
+        <option value="all">Tüm Sorular (54)</option>
+        <option value="vize">🔵 Vize — Chapter 1–5 (28)</option>
+        <option value="final">🔴 Final — Chapter 6–10 (26)</option>
+        <option value="ch4">Chapter 4 — Tüketici Davranışı (9)</option>
+        <option value="ch5">Chapter 5 — Segmentasyon & Konumlandırma (19)</option>
+        <option value="ch7">Chapter 7 — Ürün Yaşam Döngüsü (14)</option>
+        <option value="ch8">Chapter 8 — Fiyatlandırma (12)</option>
+      </select>
+      <label class="toggle"><input type="checkbox" id="learnChk" onchange="toggleLearn()"> 🎓 Öğrenme Modu</label>
+      <div class="toggle" id="autoWrap" style="display:none">
+        <input type="checkbox" id="autoChk" onchange="toggleAuto()">
+        <span onclick="document.getElementById('autoChk').click()">⏱ Oto Geçiş</span>
+        <input type="range" id="autoRange" min="3" max="10" step="1" value="3" oninput="changeSpeed(this.value)">
+        <b id="autoSec" style="min-width:32px">3sn</b>
+      </div>
+      <button class="btn danger" onclick="restart()">🔄 Yeniden Başla</button>
+    </div>
+
+    <div id="qArea"></div>
+    <div class="gridtitle" id="gridTitle">Sorular — kutuya tıklayıp gidebilirsin</div>
+    <div class="qgrid" id="qGrid"></div>
+  </div>
+
+  <!-- ============ SUMMARIES ============ -->
+  <div id="sumView" style="display:none">
+    <div class="note">Her PDF / sunumun özeti ayrı sekmede. Üstteki başlıklara tıklayarak geç. 🔵 = Vize konusu, 🔴 = Final konusu.</div>
+    <div class="sumpills" id="sumPills"></div>
+    <div class="sumcard" id="sumContent"></div>
+  </div>
+</div>
+
+<script>
+/* ===================== QUESTIONS ===================== */
+/* exam: 'vize' (Ch1-5) | 'final' (Ch6-10). page = PDF page number. a = correct option index. */
+const QUESTIONS = [
+/* ---------- CHAPTER 4 (VIZE) ---------- */
+{ch:4, exam:'vize', page:5, q:"Bir ayakkabı imalat şirketi, ülke müziği grubunun üyelerini içeren reklamlar kullanarak, grup hayranlarının onları şirketin ayakkabılarını giyerken görmesini ve aynı marka ayakkabıları satın almalarını umut eder. Ayakkabı şirketi, grubun hayranlarına bir ________ imajı aktardığına inanıyor.",
+ o:["Üyelik grubu (member groups)","Referans grubu (reference groups)","Statü sembolü (role & status)","Alt kültür (subculture)","Yaşam tarzı (lifestyle)"], a:1,
+ e:"Referans grupları, kişinin tutum ve davranışlarını şekillendirirken doğrudan veya dolaylı karşılaştırma noktası oluşturan gruplardır. Müzik grubu hayranlar için bir referans grubudur."},
+{ch:4, exam:'vize', page:6, q:"Tüketici satın almaları, pazarlamacıların kontrol edemese de hesaba katmak zorunda oldukları kültürel, sosyal, psikolojik ve ________ özellikleri tarafından güçlü bir şekilde etkilenir.",
+ o:["Ekonomik (economic)","Mesleki (occupation)","Kişisel (personal)"], a:2,
+ e:"Tüketici davranışını etkileyen 4 ana faktör grubu: kültürel, sosyal, kişisel ve psikolojik faktörlerdir (Figure 4.2)."},
+{ch:4, exam:'vize', page:8, q:"________, insanların dünyayı anlamlı bir şekilde resmetmek için bilgiyi seçme, organize etme ve yorumlama sürecidir.",
+ o:["Motivasyon (Motivation)","Algı (Perception)","Uyumsuzluk (Dissonance)","Öğrenme (Learning)","Kendini gerçekleştirme (Self-actualization)"], a:1,
+ e:"Algı (perception): bilgiyi seçme, organize etme ve yorumlama süreci. Üç algısal süreç: seçici dikkat, seçici çarpıtma, seçici hatırlama."},
+{ch:4, exam:'vize', page:13, q:"________, tüketicilerin tercih ettikleri bir marka hakkında yapılan iyi noktaları hatırlama ve rakip markalar hakkında yapılan iyi noktaları unutma olasılığını ifade eder.",
+ o:["Seçici dikkat (Selective attention)","Seçici hatırlama (Selective retention)","Bilişsel uyumsuzluk (Cognitive dissonance)","Seçici çarpıtma (Selective distortion)","Bilişsel önyargı (Cognitive bias)"], a:1,
+ e:"Seçici hatırlama: tüketicilerin kendi tercih ettikleri markalarla ilgili olumlu bilgileri hatırlama, rakip markalarla ilgili olumlu bilgileri unutma eğilimidir."},
+{ch:4, exam:'vize', page:14, q:"Mark uzun süredir belirli bir ayakkabı markasını desteklemekte ve her zaman o markayı satın almaktadır. Son zamanlarda ayakkabı üreticisi, üretim tesislerinde çocuk işçi çalıştırdığı için bir tartışmanın içine girmiştir. Mark haber raporlarından şüphe duymakta ve aynı ayakkabı markasını satın almaya devam etmektedir. Mark'ın ________ sergilediğini söylemek en doğru olur.",
+ o:["Seçici çarpıtma (Selective distortion)","Bilişsel uyumsuzluk (Cognitive dissonance)","Seçici hatırlama (Selective retention)","Seçici dikkat (Selective attention)","Tüketici etnosentrizmi (Consumer ethnocentrism)"], a:0,
+ e:"Seçici çarpıtma: bireylerin mevcut inançlarına uymayan bilgileri çarpıtma veya reddetme eğilimi. Mark haberleri şüpheyle karşılayıp aynı markayı almaya devam ederek bunu sergiliyor."},
+{ch:4, exam:'vize', page:19, q:"Tüketiciler pahalı, nadir veya riskli bir satın alma işlemine yüksek düzeyde katılım gösterdiklerinde ancak markalar arasında çok az fark gördüklerinde, büyük olasılıkla ________ sergileyeceklerdir.",
+ o:["Alışılmış satın alma davranışı (Habitual buying behavior)","Karmaşık satın alma davranışı (Complex buying behavior)","Dürtüsel satın alma davranışı (Impulse buying behavior)","Uyumsuzluk azaltıcı satın alma davranışı (Dissonance-reducing buying behavior)","Tüketici kapitalizmi (Consumer capitalism)"], a:3,
+ e:"Yüksek katılım + markalar arası az fark = uyumsuzluk azaltıcı satın alma davranışı. Satın alma sonrası pişmanlık yaşamamak için dikkatli seçim yapılır."},
+{ch:4, exam:'vize', page:20, q:"Tüketiciler pahalı bir ürün satın alırken ve markalar arasında önemli farklılıklar algıladıklarında, büyük olasılıkla ________ sergileyeceklerdir.",
+ o:["Tüketici kapitalizmi (Consumer capitalism)","Karmaşık satın alma davranışı (Complex buying behavior)","Tüketici etnosentrizmi (Consumer ethnocentrism)","Uyumsuzluk azaltıcı satın alma davranışı (Dissonance-reducing buying behavior)"], a:1,
+ e:"Yüksek katılım + markalar arası önemli fark = karmaşık satın alma davranışı. Tüketici kapsamlı araştırma yapar ve alternatifleri dikkatle değerlendirir."},
+{ch:4, exam:'vize', page:22, q:"Hafta sonu kayak yapmaya davet edilmek, Donna'yı mevcut gardırobuna bakmaya zorladı. Daha sıcak bir paltoya ihtiyacı olduğunu fark etti. Donna'nın alıcı karar sürecinin hangi aşamasını örneklediği en doğru olur?",
+ o:["Ürün değerlendirme (Product evaluation)","Durumsal analiz (Situational analysis)","İhtiyaç tanıma (Need recognition)","Sorun tarama (Problem screening)","Bilgi arama (Information search)"], a:2,
+ e:"İhtiyaç tanıma (need recognition): tüketicinin mevcut durum ile arzu edilen durum arasındaki farkı fark ettiği, karar sürecinin İLK aşamasıdır."},
+{ch:4, exam:'vize', page:29, q:"Yeni ürün benimseme (adoption) sürecinin ilk aşaması aşağıdakilerden hangisidir?",
+ o:["Farkındalık (Awareness)","Benimseme (Adoption)","Değerlendirme (Evaluation)","İlgi (Interest)","Deneme (Trial)"], a:0,
+ e:"Benimseme süreci sırası: Farkındalık → İlgi → Değerlendirme → Deneme → Benimseme (Awareness → Interest → Evaluation → Trial → Adoption)."},
+
+/* ---------- CHAPTER 5 (VIZE) ---------- */
+{ch:5, exam:'vize', page:3, q:"________ involves dividing a market into smaller segments of buyers with distinct needs, characteristics, or behaviors that might require separate marketing strategies or mixes.\n(Pazarı farklı ihtiyaç, özellik veya davranışlara sahip alıcı segmentlerine bölme işlemi)",
+ o:["Mass customization","Market targeting","Market segmentation","Differentiation","Positioning"], a:2,
+ e:"Market segmentation (pazar bölümlendirme): pazarı, ayrı pazarlama stratejisi/karması gerektirebilecek farklı alıcı gruplarına bölmektir."},
+{ch:5, exam:'vize', page:4, q:"________ consists of evaluating each market segment's attractiveness and selecting one or more segments to enter.\n(Her pazar segmentinin çekiciliğini değerlendirip girilecek segment(ler)i seçme işlemi)",
+ o:["Positioning","Mass customization","Market targeting","Market segmentation","Differentiation"], a:2,
+ e:"Market targeting (hedef pazar seçimi): segmentlerin çekiciliğini değerlendirip bir veya daha fazlasını seçmektir."},
+{ch:5, exam:'vize', page:7, q:"________ calls for dividing the market into regions, states, counties, cities, or even neighborhoods.\n(Pazarı bölgelere, illere, şehirlere veya mahallelere ayırmayı gerektirir)",
+ o:["Benefit segmentation","Geographic segmentation","Demographic segmentation","Psychographic segmentation","Occasion segmentation"], a:1,
+ e:"Coğrafi bölümlendirme: pazar; ülke, bölge, şehir hatta mahalle gibi coğrafi birimlere bölünür. Örnek: McDonald's'ın Hindistan'da vejetaryen menü sunması."},
+{ch:5, exam:'vize', page:10, q:"Delta Motorworks, araçlarını müşterilerinin yaş, cinsiyet ve gelirine göre pazarlar. Aşağıdaki pazar bölümlendirme türlerinden hangisi burada açıkça görülmektedir?",
+ o:["Coğrafi bölümlendirme (geographic)","Fayda bölümlendirme (benefit)","Fırsat bölümlendirme (occasion)","Demografik bölümlendirme (demographic)","Psikografik bölümlendirme (psychographic)"], a:3,
+ e:"Yaş, cinsiyet, gelir, meslek, eğitim gibi değişkenler = demografik bölümlendirme."},
+{ch:5, exam:'vize', page:15, q:"A recent study by Estelle Cosmetics showed that heavy users of Estelle's products comprise a small percentage of the market: less than 7 percent of all shoppers buy nearly 71 percent of Estelle's products. This is an example of ________.\n(Alışveriş yapanların %7'sinin ürünlerin %71'ini satın alması neyin örneğidir?)",
+ o:["Benefit segmentation","Segmentation by loyalty status","Segmentation by usage rate","Psychographic segmentation","Occasion segmentation"], a:2,
+ e:"Kullanım oranına göre bölümlendirme (usage rate): pazar hafif, orta ve yoğun (heavy) kullanıcılara ayrılır."},
+{ch:5, exam:'vize', page:16, q:"Which of the following refers to a behavioral segmentation variable that involves segmenting markets into nonusers, ex-users, potential users, first-time users, and regular users of a product?\n(Kullanmayanlar, eski kullanıcılar, potansiyel, ilk kez ve düzenli kullanıcılar olarak ayıran değişken)",
+ o:["User status","Usage rates","Gender status","Income status","Loyalty status"], a:0,
+ e:"User status (kullanıcı durumu): kullanmayan, eski kullanıcı, potansiyel, ilk kez kullanan, düzenli kullanıcı gruplarına ayırma."},
+{ch:5, exam:'vize', page:17, q:"Malcolm Sanders makes customized snowboards. The demand peaks during the winter months; he advertises more aggressively and sells most of his snowboards around this time. Which market segmentation approach does Malcolm most likely use?\n(Talebin kışın zirve yaptığı dönemde agresif reklam yapan Malcolm hangi yaklaşımı kullanıyor?)",
+ o:["Gender segmentation","Psychographic segmentation","Occasion segmentation","Geographic segmentation","Age and life-cycle segmentation"], a:2,
+ e:"Occasion segmentation (fırsat/durum bölümlendirmesi): alıcıları satın alma fikrini edindikleri veya ürünü kullandıkları duruma/zamana göre gruplar."},
+{ch:5, exam:'vize', page:20, q:"Which of the following is LEAST relevant when a firm evaluates different market segments?\n(Bir firma pazar segmentlerini değerlendirirken aşağıdakilerden hangisi EN AZ ilgilidir?)",
+ o:["Segment size and growth","Company resources","Segment structural attractiveness","Core competencies of competitors","Company objectives"], a:3,
+ e:"Segment değerlendirme 3 kriteri: segment büyüklüğü ve büyümesi, segmentin yapısal çekiciliği, şirket hedefleri ve kaynakları. Rakiplerin çekirdek yetkinlikleri doğrudan kriter değildir."},
+{ch:5, exam:'vize', page:21, q:"Many companies today are localizing their products, advertising, promotion, and sales efforts to fit the needs of individual regions, cities, and neighborhoods. This is an example of ________.\n(Ürün ve pazarlamayı bölge, şehir ve mahalle ihtiyaçlarına göre yerelleştirmek)",
+ o:["Geographic segmentation","Product diversification","Branding","Psychographic segmentation","Demographic segmentation"], a:0,
+ e:"Bölge/şehir/mahalle bazlı yerelleştirme = coğrafi bölümlendirme."},
+{ch:5, exam:'vize', page:24, q:"________ involves actually distinguishing the firm's market offering to create superior customer value.\n(Firmanın pazar teklifini ayırt ederek üstün müşteri değeri yaratmayı içerir)",
+ o:["Mass customization","Differentiation","Market segmentation","Diversifying","Targeting"], a:1,
+ e:"Differentiation (farklılaştırma): üstün müşteri değeri yaratmak için pazar teklifini gerçekten farklılaştırmaktır; konumlandırma sürecini başlatır."},
+{ch:5, exam:'vize', page:25, q:"Chronos Inc. designs and markets different brands of cycling watches. Each brand has a single unique feature: heart rate monitor, large display for older cyclists, GPS function. Which of the following is evident here?\n(Her markasının tek benzersiz özelliği olan saatler — hangi farklılaştırma?)",
+ o:["Channel differentiation","Service differentiation","Product differentiation","People differentiation","Image differentiation"], a:2,
+ e:"Ürün özellikleri, performans, tasarım üzerinden ayrışma = product differentiation (ürün farklılaştırma)."},
+{ch:5, exam:'vize', page:28, q:"The Jay Group hires better employees than its competition by conducting effective searches and multi-tiered interviews, and provides high quality training. The Jay Group is most likely to gain a strong competitive advantage through which type of differentiation?\n(Rakiplerinden daha iyi çalışanları işe alıp eğiten şirket hangi farklılaştırmayı kullanır?)",
+ o:["Image differentiation","People differentiation","Services differentiation","Product differentiation","Channel differentiation"], a:1,
+ e:"Rakiplerden daha iyi insanları işe almak ve eğitmek = people differentiation (insan farklılaştırması)."},
+{ch:5, exam:'vize', page:29, q:"Symbols such as the McDonald's golden arches, the colorful Google logo, the Nike swoosh, or Apple's \"bite mark\" logo provide strong company or brand recognition and are indicative of ________ differentiation.\n(Altın kemerler, swoosh, ısırık izi logosu hangi farklılaştırmanın göstergesidir?)",
+ o:["People","Image","Channel","Services","Product"], a:1,
+ e:"Semboller, karakterler ve logo gibi imaj öğeleri = image differentiation (imaj farklılaştırması)."},
+{ch:5, exam:'vize', page:32, q:"Ferrari sports cars claim superior quality, performance, and style. Ferrari provides \"perfection\" at a premium price to keep its brand image intact. Which type of value proposition does Ferrari most likely position its products with?\n(Premium fiyata 'mükemmellik' sunan Ferrari hangi değer önerisini kullanır?)",
+ o:["More for the same","More for more","Less for much less","The same for less","More for less"], a:1,
+ e:"More for more: en üstün ürün/hizmeti sunup daha yüksek fiyat istemek. Lüks markaların (Ferrari, Rolex) konumlandırmasıdır."},
+{ch:5, exam:'vize', page:33, q:"Stores such as Walmart, Best Buy, PetSmart, David's Bridal, and DSW Shoes use ________ positioning.\n(Walmart, Best Buy gibi mağazalar hangi konumlandırmayı kullanır?)",
+ o:["More for the same","More for less","Same for less","Less for much less","More for more"], a:2,
+ e:"Same for less: aynı kaliteyi daha ucuza sunmak. İndirim mağazaları ve 'category killer' zincirlerin konumlandırmasıdır."},
+{ch:5, exam:'vize', page:34, q:"Pierre's Mart, a grocery store, offers less merchandise selection and fairly low levels of service. Despite this, customers still flock to Pierre's because it charges rock-bottom prices. Pierre's Mart most likely uses the ________ positioning.\n(Az çeşit, düşük hizmet ama taban fiyat sunan market hangi konumlandırmayı kullanır?)",
+ o:["More for the same","More for less","Same for less","Less for much less","More for more"], a:3,
+ e:"Less for much less: daha düşük performans/kalite beklentisini çok daha düşük fiyatla karşılamak."},
+{ch:5, exam:'vize', page:35, q:"When it first opened, Bateman's, an office supply chain store, had the best product selection, the best service, and the lowest prices compared to competitors. Which positioning strategy did Bateman's most likely use?\n(En iyi ürün seçimi + en iyi hizmet + en düşük fiyat hangi stratejidir?)",
+ o:["More for the same","More for less","Same for less","Less for much less","More for more"], a:1,
+ e:"More for less: daha fazlasını daha ucuza sunmak. Kazandıran ama uzun vadede sürdürülmesi en zor değer önerisidir."},
+{ch:5, exam:'vize', page:36, q:"________ positioning involves meeting consumers' lower performance or quality requirements at a much lower price.\n(Tüketicilerin daha düşük performans/kalite gereksinimlerini çok daha düşük fiyata karşılama)",
+ o:["More for less","Less for much less","Same for less","More for more","More for the same"], a:1,
+ e:"Less for much less: 'daha azına çok daha azı' — düşük kalite beklentisi + çok düşük fiyat."},
+{ch:5, exam:'vize', page:37, q:"Kinger Auto specializes in selling low-quality used vehicles that are priced a good deal lower than other used cars. Which of the following value propositions is evident here?\n(Düşük kaliteli ama çok ucuz ikinci el araç satan firma)",
+ o:["More for the same","More for less","Same for less","Less for much less","More for more"], a:3,
+ e:"Düşük kalite + çok daha düşük fiyat = less for much less."},
+
+/* ---------- CHAPTER 7 (FINAL) ---------- */
+{ch:7, exam:'final', page:10, q:"PLC'nin (product life cycle) hangi aşaması, tüketici farkındalığı yaratma çabalarının sonucu olarak yüksek tanıtım harcamalarıyla karakterize edilir?",
+ o:["Büyüme (growth)","Ürün geliştirme (product development)","Olgunluk (maturity)","Tanıtım (introduction)","Düşüş (decline)"], a:3,
+ e:"Tanıtım (introduction) aşaması: yavaş satış, kâr yok denecek kadar az, farkındalık yaratmak için yüksek dağıtım ve tanıtım harcamaları."},
+{ch:7, exam:'final', page:11, q:"Tüketicilerin genellikle sık sık, hemen ve karşılaştırma yapmadan az bir çaba harcayarak satın aldığı tüketici ürünleri ve hizmetleri ________ olarak adlandırılır.",
+ o:["Aranmayan ürünler (Unsought products)","Özel ürünler (Specialty products)","Alışveriş ürünleri (Shopping products)","Kolaylık ürünleri (Convenience products)","Malzemeler ve onarım hizmetleri (Supplies and repair services)"], a:3,
+ e:"Convenience products (kolaylık ürünleri): sık, hemen, minimum karşılaştırma ve çabayla alınır. Örnek: gazete, şeker, fast food, deterjan."},
+{ch:7, exam:'final', page:12, q:"Erica eski çamaşır makinesini yenisiyle değiştirmek istiyor. Para karşılığı en yüksek değeri almak için satın alma öncesinde bilgi toplama ve ürün karşılaştırmaları yapmak için önemli zaman ve çaba harcamayı planlıyor. Bu durumda Erica bir ________ ürünü satın almayı planlıyor.",
+ o:["Kolaylık (convenience)","Aranmayan (unsought)","Özel (specialty)","Alışveriş (shopping)","Özel olarak tasarlanmış (exclusive)"], a:3,
+ e:"Shopping products: tüketicinin uygunluk, kalite, fiyat ve stili dikkatle karşılaştırdığı, daha az sıklıkla alınan ürünler. Örnek: mobilya, araba, beyaz eşya. (Slayttaki cevap: D)"},
+{ch:7, exam:'final', page:13, q:"Son birkaç yıl içinde, Binney and Smith'in Crayola boya kalemleri dünya çapında 80'den fazla ülkeye yayılmıştır. Crayola boya kalemleri PLC'nin ________ aşamasındadır.",
+ o:["Tanıtım (introduction)","Geri kalmış (laggard)","Olgunluk (maturity)","Düşüş (decline)","Kuluçka (incubation)"], a:2,
+ e:"Uzun süredir pazarda olan, geniş kabul görmüş ürünler olgunluk (maturity) aşamasındadır."},
+{ch:7, exam:'final', page:14, q:"Bir ürün olgunluk aşamasındayken, şirket muhtemelen aşağıdakileri düşünmelidir:",
+ o:["Ürünü veya pazarı hasat etmek","Ürünü, pazarı veya pazarlama karmasını değiştirmek","Ürün hattını elden çıkarmak","Şirketin varlıklarını likide etmek","Ürünü pazar tekliflerinden çıkarmak"], a:1,
+ e:"Olgunluk aşamasında modifikasyon stratejileri: pazarı değiştir (modify the market), ürünü değiştir (modify the product), pazarlama karmasını değiştir (modify the marketing mix)."},
+{ch:7, exam:'final', page:15, q:"Which stage in the product life cycle is characterized by rapid market acceptance and increasing profits?\n(Hızlı pazar kabulü ve artan kârlarla karakterize edilen aşama hangisidir?)",
+ o:["Introduction","Maturity","Growth","Decline","Product development"], a:2,
+ e:"Growth (büyüme): hızlı pazar kabulü, artan satış ve kâr, pazara yeni rakiplerin girmesi. (Slayttaki cevap: C)"},
+{ch:7, exam:'final', page:15, q:"________ is the product life cycle period when sales fall off and profits drop.\n(Satışların düştüğü ve kârın azaldığı dönem)",
+ o:["Introduction","Growth","Maturity","Decline","Product development"], a:3,
+ e:"Decline (düşüş): satışlar düşer, kâr azalır. Şirket ürünü sürdürebilir (maintain), hasat edebilir (harvest) veya bırakabilir (drop). (Slayttaki cevap: D)"},
+{ch:7, exam:'final', page:16, q:"________ is the product life cycle period when sales growth slows because the product has achieved acceptance. Profits level off because marketing costs increase in the face of competition.\n(Ürün kabul gördüğü için satış büyümesinin yavaşladığı, rekabet nedeniyle kârın sabitlendiği dönem)",
+ o:["Decline","Maturity","Product development","Introduction","Growth"], a:1,
+ e:"Maturity (olgunluk): satış büyümesi yavaşlar, rekabet karşısında pazarlama maliyetleri arttığı için kâr sabitlenir veya düşer. (Slayttaki cevap: B)"},
+{ch:7, exam:'final', page:16, q:"Which of the following stages of the PLC is characterized with high promotional expenditures that result from an effort to create consumer awareness?\n(Tüketici farkındalığı yaratma çabası nedeniyle yüksek tanıtım harcamalı aşama)",
+ o:["Growth","Product development","Maturity","Introduction","Decline"], a:3,
+ e:"Introduction: farkındalık yaratmak için yüksek tanıtım harcaması yapılır; satışlar yavaş, kâr yok denecek kadar azdır. (Slayttaki cevap: D)"},
+{ch:7, exam:'final', page:16, q:"Most products in the marketplace are in the ________ stage of the product life cycle.\n(Piyasadaki çoğu ürün PLC'nin hangi aşamasındadır?)",
+ o:["Growth","Decline","Maturity","Introduction","Development"], a:2,
+ e:"Piyasadaki ürünlerin çoğu olgunluk (maturity) aşamasındadır. (Slayttaki cevap: C)"},
+{ch:7, exam:'final', page:17, q:"When a product is in the maturity stage, the company should most likely consider ________.\n(Ürün olgunluk aşamasındayken şirket ne yapmalıdır?)",
+ o:["Harvesting the product or market","Modifying the product, market, or marketing mix","Divesting the product line","Liquidating the firm's assets","Dropping the product from its market offerings"], a:1,
+ e:"Olgunlukta strateji: ürünü, pazarı veya pazarlama karmasını modifiye etmek. (Slayttaki cevap: B)"},
+{ch:7, exam:'final', page:17, q:"P&G has sold off a number of lesser or declining brands such as Folgers coffee and Cover Girl cosmetics. In these examples, management decided to ________ the products.\n(P&G'nin Folgers ve Cover Girl markalarını satması hangi karardır?)",
+ o:["Modify","Maintain","Drop","Harvest","Franchise"], a:2,
+ e:"Drop (bırakma): ürünü portföyden çıkarmak — satmak veya tasfiye etmek. (Slayttaki cevap: C)"},
+{ch:7, exam:'final', page:18, q:"When Kraft focused on cost cutting with its older, established brands, leaving them to wither without much investment or modification, Kraft decided to ________ the older products.\n(Kraft'ın eski markalarına yatırım yapmadan maliyet kısarak devam etmesi hangi karardır?)",
+ o:["Extend","Modify","Drop","Harvest","Analyze"], a:3,
+ e:"Harvest (hasat etme): bakım, Ar-Ge, reklam gibi maliyetleri azaltarak ürünü 'sağmaya' devam etmek. (Slayttaki cevap: D)"},
+{ch:7, exam:'final', page:18, q:"Doğru / Yanlış: Harvesting the product involves reducing various costs such as maintenance, R&D, and advertising to increase profits.\n(Hasat etme; bakım, Ar-Ge ve reklam gibi maliyetleri azaltarak kârı artırmayı içerir.)",
+ o:["Doğru (TRUE)","Yanlış (FALSE)"], a:0,
+ e:"Doğru. Harvest stratejisi: tesis-ekipman, bakım, Ar-Ge, reklam, satış gücü maliyetlerini azaltıp kısa vadeli kârı artırmak. (Slayttaki cevap: TRUE)"},
+
+/* ---------- CHAPTER 8 (FINAL) ---------- */
+{ch:8, exam:'final', page:5, q:"Fiyat ile ilgili aşağıdakilerden hangisi doğrudur?",
+ o:["Tarihsel olarak, fiyat alıcı seçimine en az etki eden faktördür.","Fiyat, pazarlama karmasındaki en az esnek öğedir.","Ürün özellikleri ve kanal taahhütleri gibi, fiyatlar hızlı bir şekilde değiştirilemez.","Fiyat, müşterilerin bir ürüne sahip olmak için verdikleri tüm değerlerin toplamıdır.","Fiyatlar sadece bir firmanın net kârı üzerinde dolaylı bir etkiye sahiptir."], a:3,
+ e:"Geniş anlamda fiyat: müşterilerin ürün/hizmetin faydalarına sahip olmak için verdikleri tüm değerlerin toplamıdır. Fiyat, pazarlama karmasında gelir üreten TEK öğedir ve en esnek öğedir."},
+{ch:8, exam:'final', page:9, q:"Ürün taban fiyatı (price floor) için belirleyici olan aşağıdakilerden hangisidir?",
+ o:["Tüketicilerin ürünün değerine ilişkin algısı","Ürün maliyetleri","Rakiplerin stratejileri","Reklam bütçeleri","Piyasa rekabeti"], a:1,
+ e:"Müşteri değer algısı tavan fiyatı (ceiling), maliyetler taban fiyatı (floor) belirler."},
+{ch:8, exam:'final', page:9, q:"Kellner Makine'nin toplam üretim maliyetleri 87.000 dolar olup bunun 45.000 doları sabit maliyetleri temsil eder. Şirket tarafından karşılanan değişken maliyetler aşağıdakilerden hangisidir?",
+ o:["35.000 dolar","42.000 dolar","45.000 dolar","87.000 dolar","132.000 dolar"], a:1,
+ e:"Toplam maliyet = sabit + değişken → Değişken = 87.000 − 45.000 = 42.000 dolar."},
+{ch:8, exam:'final', page:11, q:"Bir üretim tesisi, günlük 2000 düz ekran televizyon üretmek için tasarlanmıştır. Ancak talep daha yüksek. Şirket üretimini günlük 2500 televizyona çıkarmaya çalışırsa, ortalama maliyetler ________, çünkü ________.",
+ o:["azalacak; tesis daha verimli hale gelecek","aynı kalacak; tesis daha verimli hale gelecek","azalacak; tesis verimsiz hale gelecek","artacak; tesis daha verimli hale gelecek","artacak; tesis verimsiz hale gelecek"], a:4,
+ e:"Tesis tasarım kapasitesinin üzerinde çalıştırılırsa verimsizleşir (SRAC eğrisi): makineler daha sık bozulur, işler aksar → ortalama birim maliyet ARTAR."},
+{ch:8, exam:'final', page:12, q:"Üretim arttıkça birim başına ortalama maliyet azalır çünkü ________.",
+ o:["değişken maliyetler azalır","kârlılık azalır","sabit maliyetler daha fazla ürüne bölünür","genel giderler azalır","gelir artar"], a:2,
+ e:"Ölçek ekonomisi: sabit maliyetler daha fazla birime yayıldığı için birim başına ortalama maliyet düşer."},
+{ch:8, exam:'final', page:14, q:"Samsung Mobile, bir birim maliyeti 270 dolar olan yeni bir telefon piyasaya sürmeyi planlıyor ve satışlardan %10 kâr elde etmek istiyor. Samsung'un kâr marjı (markup) fiyatı nedir?",
+ o:["$275","$280","$295","$300","$335"], a:3,
+ e:"Markup price = unit cost / (1 − desired return on sales) = 270 / (1 − 0.10) = 270 / 0.9 = $300."},
+{ch:8, exam:'final', page:15, q:"Kâr marjı (markup) fiyatlandırması neden muhtemelen pratik değildir?",
+ o:["Maliyetlerin dalgalanması nedeniyle hesaplama karmaşıktır.","Fiyatı maliyete bağlamak, satıcıların fiyatlandırmayı basitleştirmesine neden olur.","Endüstrideki tüm firmaların bu yöntemi kullanmasıyla fiyatlar benzer olmaya eğilimlidir.","Bu yöntem talebi ve rakip fiyatlarını göz ardı eder.","Standart bir markup ile tüketiciler aşırı fiyatlandırıldıklarını anlar."], a:3,
+ e:"Cost-plus (markup) fiyatlandırmanın ana dezavantajı: talebi ve rakip fiyatlarını göz ardı etmesidir."},
+{ch:8, exam:'final', page:16, q:"Mansfield İlaçları, antibiyotik Zipro'yu pazarlamaktadır. Sabit maliyet 1.000.000 dolar, 1 şişe fiyatı 10 dolar, değişken maliyet şişe başına 2 dolardır. Firmanın başabaş noktası kaç adettir?",
+ o:["25.000","55.000","100.000","115.000","125.000"], a:4,
+ e:"Başabaş: Sabit maliyet / (Fiyat − Değişken maliyet) = 1.000.000 / (10 − 2) = 125.000 şişe."},
+{ch:8, exam:'final', page:17, q:"Kâr elde etme noktası (break-even point), ________.",
+ o:["toplam gelir ve toplam maliyet eğrilerinin kesiştiği noktadır","talep arzı eşitler","bir birim daha üretimin talepte artışa yol açmayacağı noktadır","şirketin tüm uzun vadeli borçlarını ödeyebileceği noktadır","bir firma satış tahminini aşarsa"], a:0,
+ e:"Break-even point: Toplam Gelir = Toplam Maliyet olduğu, yani iki eğrinin kesiştiği noktadır."},
+{ch:8, exam:'final', page:18, q:"Bir şirketin sabit maliyetleri 100.000 dolar ve değişken maliyetleri birim başına 8 dolardır. Ürününü 12 dolara satmayı planlıyor. Kâr-elde etme (break-even) noktasına ulaşmak için ne kadar üretip satmalıdır?",
+ o:["20.000","25.000","30.000","35.000","40.000"], a:1,
+ e:"100.000 / (12 − 8) = 25.000 adet."},
+{ch:8, exam:'final', page:22, q:"Aşağıdakilerden hangisi saf rekabet piyasasını (pure competitive market) örnekler?",
+ o:["Tek bir piyasa fiyatı yerine bir dizi fiyat aralığında birçok alıcı ve satıcının işlem yaptığı bir pazar","Tek bir firmanın pazar payının daha büyük bir kısmını kontrol ettiği bir pazar","Birkaç güçlü firmanın daha büyük bir pazar payını kontrol ettiği bir pazar","Sadece birkaç büyük satıcının karakterize ettiği bir pazar","Birçok alıcının ve satıcının birbirine benzer bir emtia ile işlem yaptığı bir pazar"], a:4,
+ e:"Saf rekabet: çok sayıda alıcı ve satıcının buğday, bakır gibi TEK TİP (uniform) bir emtia ile işlem yapması."},
+{ch:8, exam:'final', page:23, q:"Aşağıdakilerden hangisi monopolistik rekabet hakkında doğrudur?",
+ o:["Monopolistik rekabet altında, pazarda birçok alıcı ve satıcı tek bir piyasa fiyatında işlem yapar.","Monopolistik rekabet altında, pazarda sadece birkaç büyük satıcı bulunur.","Monopolistik bir piyasada, pazarlama stratejilerine pek zaman ayrılmaz.","Satıcılar ürünlerini alıcılara farklılaştırabilirler.","Monopolistik bir piyasada, fiyat önemli bir rekabet aracı haline gelir."], a:3,
+ e:"Monopolistik rekabet: çok sayıda alıcı/satıcı, tek fiyat yerine fiyat ARALIĞINDA işlem; çünkü satıcılar tekliflerini farklılaştırabilir."},
+];
+
+/* ===================== SUMMARIES ===================== */
+const SUMMARIES = [
+{id:'ch1', t:'Ch 1 — Introduction to Marketing', exam:'vize', html:`
+<h2>🔵 Chapter 1: Introduction to Marketing</h2><div class="sub">Vize konusu • 13 sayfa</div>
+<p><b>Pazarlama (Marketing):</b> Şirketlerin müşteriler için değer yaratıp güçlü müşteri ilişkileri kurarak, karşılığında müşterilerden değer elde ettiği süreçtir.</p>
+<h3>Pazar ve Müşteri İhtiyaçlarını Anlamak</h3>
+<ul>
+<li><b>Needs (İhtiyaçlar):</b> Hissedilen yoksunluk durumları.</li>
+<li><b>Wants (İstekler):</b> İhtiyaçların kültür ve kişilikle şekillenmiş hali.</li>
+<li><b>Demands (Talepler):</b> Satın alma gücüyle desteklenen istekler.</li>
+</ul>
+<h3>Müşteri Değeri Odaklı Pazarlama Stratejisi</h3>
+<p><b>Marketing management:</b> Hedef pazarları seçme ve onlarla kârlı ilişkiler kurma sanatı ve bilimi. İki temel soru: <b>Hangi müşterilere hizmet edeceğiz?</b> (hedef pazar) ve <b>Onlara en iyi nasıl hizmet ederiz?</b> (değer önerisi).</p>
+<p><b>Value proposition (Değer önerisi):</b> Markanın ihtiyaçları karşılamak için müşterilere vaat ettiği fayda/değer kümesi. Örnek: Nike "Just Do It" (motivasyon, ilham), Apple "Think Different" (yenilik, sadelik).</p>
+<h3>5 Pazarlama Yönetimi Anlayışı</h3>
+<ul>
+<li><b>Production concept:</b> Tüketici, bulunabilir ve uygun fiyatlı ürünü tercih eder.</li>
+<li><b>Product concept:</b> Tüketici en kaliteli, en performanslı ürünü tercih eder.</li>
+<li><b>Selling concept:</b> Büyük çaplı satış ve tanıtım çabası olmadan tüketici yeterince satın almaz.</li>
+<li><b>Marketing concept:</b> Hedef pazarın ihtiyaç ve isteklerini bil, tatmini rakiplerden daha iyi sun.</li>
+<li><b>Societal marketing concept:</b> Tüketicinin istekleri + şirketin gereksinimleri + tüketicinin ve toplumun uzun vadeli çıkarları birlikte gözetilir.</li>
+</ul>
+<h3>Pazarlama Karması — 4P</h3>
+<p><b>Product (Ürün), Price (Fiyat), Promotion (Tutundurma), Place (Dağıtım)</b>. Entegre pazarlama programı, amaçlanan değeri ileten ve sunan kapsamlı plandır.</p>`},
+
+{id:'ch2', t:'Ch 2 — Marketing Strategy', exam:'vize', html:`
+<h2>🔵 Chapter 2: Marketing Strategy</h2><div class="sub">Vize konusu • 40 sayfa</div>
+<p><b>Stratejik planlama:</b> Organizasyonun hedefleri-yetenekleri ile değişen pazarlama fırsatları arasında stratejik uyum geliştirme ve sürdürme sürecidir.</p>
+<h3>Stratejik Planlama Adımları</h3>
+<ul>
+<li><b>1. Misyon tanımlama:</b> Misyon = organizasyonun amacı. Sorular: İşimiz ne? Müşteri kim? Tüketici neye değer verir? Pazar odaklı tanım, ürün odaklı tanımdan iyidir (Starbucks: "kahve satarız" değil, "Starbucks deneyimi satarız").</li>
+<li><b>2. Hedef ve amaçlar:</b> İş hedefleri (kârlı müşteri ilişkileri, araştırma yatırımı) → pazarlama hedeflerine (pazar payı artışı, promosyon) çevrilir.</li>
+<li><b>3. İş portföyü tasarımı:</b> Portföy = şirketi oluşturan işler ve ürünler.</li>
+</ul>
+<h3>BCG Büyüme–Pazar Payı Matrisi</h3>
+<ul>
+<li><b>Stars (Yıldızlar):</b> Yüksek büyüme + yüksek pay; büyümek için yoğun yatırım gerekir, zamanla cash cow olur.</li>
+<li><b>Cash cows (Nakit inekleri):</b> Düşük büyüme + yüksek pay; az yatırımla nakit üretir.</li>
+<li><b>Question marks (Soru işaretleri):</b> Yüksek büyüyen pazarda düşük pay; payı korumak için çok nakit ister.</li>
+<li><b>Dogs (Köpekler):</b> Düşük büyüme + düşük pay; kendini döndürür ama büyük nakit vaat etmez.</li>
+</ul>
+<h3>Ürün/Pazar Genişleme Matrisi (Ansoff)</h3>
+<ul>
+<li><b>Market penetration:</b> Mevcut ürün + mevcut pazar (BİM yeni mağaza, McDonald's promosyon).</li>
+<li><b>Market development:</b> Mevcut ürün + yeni pazar (Arçelik yeni ülkeler).</li>
+<li><b>Product development:</b> Yeni ürün + mevcut pazar (Aptamil Organic).</li>
+<li><b>Diversification:</b> Yeni ürün + yeni pazar (Tesla: araç + enerji depolama + güneş; Koç: enerji, finans).</li>
+</ul>
+<p><b>Downsizing:</b> Kârsız ya da stratejiye uymayan işleri budama / hasat etme / elden çıkarma.</p>
+<h3>Pazarlama Stratejisi ve Karması</h3>
+<p><b>Segmentation</b> (pazarı farklı alıcı gruplarına bölme: demografik, coğrafi, psikografik, davranışsal) → <b>Targeting</b> (segment çekiciliğini değerlendirip seçme) → <b>Differentiation & Positioning</b> (rakiplere göre net, ayırt edici, arzu edilir yer edinme). Sonra 4P ile uygulanır.</p>
+<h3>Pazarlama Yönetimi ve Ölçüm</h3>
+<ul>
+<li><b>SWOT analizi:</b> Strengths, Weaknesses (iç) + Opportunities, Threats (dış).</li>
+<li><b>Pazarlama planı bölümleri:</b> Yönetici özeti, pazarlama durumu, tehdit-fırsatlar, hedefler, strateji, aksiyon programları, bütçe, kontroller.</li>
+<li><b>Marketing ROI:</b> Pazarlama yatırımından net getiri ÷ pazarlama yatırımı maliyeti.</li>
+</ul>
+<h3>Slayttaki Tartışma Soruları (Rolex)</h3>
+<ul>
+<li>Rolex gerçekte ne satıyor? Müşteriler gerçekte ne satın alıyor? Müşteriler Rolex markasıyla nasıl ve ne kadar derin ilişki kuruyor?</li>
+<li>Rolex'te operasyon müdürü, finans analisti, IT uzmanı veya İK müdürü olsaydınız pazarlama stratejisini anlamak neden önemli olurdu?</li>
+</ul>`},
+
+{id:'ch3', t:'Ch 3 — Pazarlama Çevresi & Pazar Araştırması', exam:'vize', html:`
+<h2>🔵 Chapter 3: Analyzing the Marketing Environment & Managing Marketing Information</h2><div class="sub">Vize konusu • 21 sayfa</div>
+<h3>Makro Çevre — PESTEL</h3>
+<ul>
+<li><b>Demographic:</b> Nüfus büyüklüğü, yaş, cinsiyet, eğitim, gelir, aile yapısı (Coca-Cola aile boyu / küçük şişe; P&G yaşlanan nüfus → yetişkin bezi).</li>
+<li><b>Economic:</b> Maliyet düşürme, yeni pazarlara girme (Çin'de yeni fabrikalar).</li>
+<li><b>Natural:</b> Çevresel kaygılar; üretimde su azaltma, geri dönüştürülmüş plastik.</li>
+<li><b>Technological:</b> Dijital kanallar, bankalarda/restoranlarda yapay zekâ (Amazon, Tesla).</li>
+<li><b>Legal/Political:</b> Düzenlemeler, yasalar (sigara-alkol yasakları, paket uyarıları).</li>
+<li><b>Sociocultural:</b> Değerler, yaşam tarzı; sağlık-wellness trendi → organik ürünler, bitkisel proteinler.</li>
+</ul>
+<h3>Çevreye Tepki Yaklaşımları</h3>
+<ul>
+<li><b>Uncontrollable (kontrol edilemez görüş):</b> Pasif kabul; tehditlerden kaçın, fırsatları kullan.</li>
+<li><b>Proactive:</b> Çevreyi değiştirmek için agresif aksiyonlar al.</li>
+<li><b>Reactive:</b> İzle ve tepki ver.</li>
+</ul>
+<h3>Pazarlama Araştırması</h3>
+<p><b>Marketing research:</b> Belirli bir pazarlama durumuna ilişkin verilerin sistematik tasarımı, toplanması, analizi ve raporlanması. Müşteri motivasyonu/memnuniyeti içgörüsü, pazar potansiyeli/payı ölçümü, fiyat-ürün-dağıtım-tutundurma etkinliği ölçümü sağlar.</p>
+<ul>
+<li><b>Secondary data (ikincil veri):</b> Başka amaçla zaten toplanmış veri. Avantaj: ucuz, hızlı. Dezavantaj: ilgisiz, eski, yanlı olabilir.</li>
+<li><b>Primary data (birincil veri):</b> Eldeki amaç için özel toplanan veri (anket, görüşme).</li>
+</ul>
+<h3>Nitel (Qualitative) vs Nicel (Quantitative)</h3>
+<ul>
+<li><b>Nitel:</b> Sayısal olmayan; nedenleri, motivasyonları anlamak. Yöntemler: <b>mülakat (interview), odak grup (focus group, 6-10 kişi + moderatör), gözlem (observation)</b>. Örnek: Apple kullanıcı gözlemiyle tasarım iyileştirir; Nike koşucunun ayak hareketini gözlemler.</li>
+<li><b>Nicel:</b> Sayısal; davranış ve tutumları ölçmek, hipotez test etmek. Yöntemler: <b>anket (survey), deney (experiment — deney + kontrol grubu), ikincil veri analizi, sosyal medya analitiği</b>.</li>
+</ul>
+<h3>Birincil Veri Toplama Planı (Table 4.7)</h3>
+<p><b>Araştırma yaklaşımları:</b> gözlem, anket, deney, odak grup • <b>İletişim yöntemleri:</b> posta, telefon, yüz yüze, online • <b>Örnekleme planı:</b> birim, boyut, prosedür • <b>Araçlar:</b> anket formu, mekanik araçlar.</p>`},
+
+{id:'ch4', t:'Ch 4 — Tüketici Davranışı', exam:'vize', html:`
+<h2>🔵 Chapter 4: Consumer Markets and Buyer Behavior</h2><div class="sub">Vize konusu • 29 sayfa • Bu sunumda 9 soru var</div>
+<p><b>Consumer buyer behavior:</b> Nihai tüketicilerin (kişisel tüketim için satın alan birey ve hanelerin) satın alma davranışıdır. <b>Buyer's Black Box:</b> Tüketicinin zihnindeki doğrudan gözlemlenemeyen psikolojik süreç (tutum-inançlar + karar süreci).</p>
+<h3>Tüketici Davranışını Etkileyen 4 Faktör (Figure 4.2)</h3>
+<ul>
+<li><b>Kültürel:</b> Kültür, alt kültür, sosyal sınıf.</li>
+<li><b>Sosyal:</b> Referans grupları, fikir liderleri, ağızdan ağıza iletişim, influencer pazarlaması, aile, rol & statü.</li>
+<li><b>Kişisel:</b> Yaş, meslek, gelir, eğitim, yaşam tarzı.</li>
+<li><b>Psikolojik:</b> Motivasyon, algı, öğrenme, inanç ve tutumlar.</li>
+</ul>
+<h3>Psikolojik Faktörler</h3>
+<ul>
+<li><b>Motivation:</b> Motive = kişiyi tatmin aramaya yönlendirecek kadar güçlü ihtiyaç. <b>Maslow hiyerarşisi</b>; motivasyon araştırması = bilinçaltı motivasyonları araştıran nitel araştırma (Nike "Just Do It").</li>
+<li><b>Perception (Algı):</b> Bilgiyi seçme, organize etme, yorumlama süreci. Üç süreç: <b>seçici dikkat</b> (bazı uyaranlara odaklanma), <b>seçici çarpıtma</b> (bilgiyi kendi inançlarına göre yorumlama), <b>seçici hatırlama</b> (favori markanın iyi yönlerini hatırlama).</li>
+<li><b>Learning:</b> Deneyimden doğan davranış değişimi: drives, stimuli, cues, responses, reinforcement.</li>
+<li><b>Beliefs & Attitudes:</b> İnanç = bilgi/kanaat/imana dayalı tanımlayıcı düşünce; tutum = tutarlı değerlendirme ve eğilimler.</li>
+</ul>
+<h3>4 Satın Alma Davranışı Türü (Figure 4.4)</h3>
+<ul>
+<li><b>Complex (Karmaşık):</b> Yüksek katılım + markalar arası büyük fark (ev, araba).</li>
+<li><b>Dissonance-reducing (Uyumsuzluk azaltıcı):</b> Yüksek katılım + az fark (pahalı/riskli ama benzer markalar).</li>
+<li><b>Habitual (Alışılmış):</b> Düşük katılım + az fark (diş macunu, deterjan).</li>
+<li><b>Variety-seeking (Çeşitlilik arayan):</b> Düşük katılım + büyük fark (atıştırmalık, kahve denemek).</li>
+</ul>
+<h3>Alıcı Karar Süreci — 5 Aşama (Figure 4.5)</h3>
+<p><b>1. Need recognition</b> (iç/dış uyaranla ihtiyacı fark etme) → <b>2. Information search</b> (kişisel, ticari, kamusal, deneyimsel kaynaklar; en etkili = kişisel) → <b>3. Evaluation of alternatives</b> → <b>4. Purchase decision</b> (başkalarının tutumu ve beklenmedik durumsal faktörler niyeti değiştirebilir) → <b>5. Postpurchase behavior</b> (memnuniyet = beklenti vs algılanan performans).</p>
+<h3>Yeni Ürün Benimseme Süreci</h3>
+<p><b>Awareness → Interest → Evaluation → Trial → Adoption</b> (Farkındalık → İlgi → Değerlendirme → Deneme → Benimseme). Örnek: Tesla'nın test sürüşü ve leasing ile denemeyi teşvik etmesi.</p>`},
+
+{id:'ch5', t:'Ch 5 — Segmentasyon & Konumlandırma', exam:'vize', html:`
+<h2>🔵 Chapter 5: Market Segmentation, Targeting, Differentiation, and Positioning</h2><div class="sub">Vize konusu • 38 sayfa • Bu sunumda 19 soru var</div>
+<h3>Pazar Bölümlendirme (Segmentation)</h3>
+<ul>
+<li><b>Geographic:</b> Ülke, bölge, şehir, mahalle (McDonald's Hindistan'da vejetaryen menü, Ramazan kampanyaları).</li>
+<li><b>Demographic:</b> Yaş, yaşam evresi, cinsiyet, gelir, meslek, eğitim (Dove farklı yaş/cilt tipleri; LEGO Duplo küçük çocuklara).</li>
+<li><b>Psychographic:</b> Sosyal sınıf, yaşam tarzı, kişilik (TOMS "One for One" — sosyal sorumluluğa değer verenler).</li>
+<li><b>Behavioral:</b> Satın alma alışkanlığı, kullanım, sadakat. Alt değişkenler: <b>occasions</b> (durum/fırsat), <b>benefits sought</b>, <b>user status</b> (kullanmayan/eski/potansiyel/ilk kez/düzenli), <b>usage rate</b> (hafif/orta/yoğun), <b>loyalty status</b> (Amazon davranış takibi, Sephora sadakat programı).</li>
+</ul>
+<h3>Hedefleme (Targeting)</h3>
+<p>Segment değerlendirme kriterleri: <b>1) Segment büyüklüğü ve büyümesi, 2) Segmentin yapısal çekiciliği, 3) Şirket hedefleri ve kaynakları.</b> Target market = şirketin hizmet etmeye karar verdiği ortak ihtiyaçlı alıcılar kümesi.</p>
+<h3>Farklılaştırma Türleri</h3>
+<ul>
+<li><b>Product:</b> Özellik, performans, kalite, tasarım (Apple).</li>
+<li><b>Services:</b> Kişisel hizmet, hızlı yanıt, destek (Ritz-Carlton "gold standards").</li>
+<li><b>Channels:</b> Kanal kapsamı, uzmanlığı, performansı.</li>
+<li><b>People:</b> Rakiplerden daha iyi insan işe alma ve eğitme.</li>
+<li><b>Image:</b> Semboller, karakterler (McDonald's kemerleri, Nike swoosh).</li>
+</ul>
+<h3>İyi Bir Rekabet Avantajının Kriterleri</h3>
+<p><b>Important, Distinctive, Superior, Communicable, Preemptive (kolay kopyalanamaz), Affordable, Profitable.</b></p>
+<h3>Değer Önerileri (Figure 5.3)</h3>
+<ul>
+<li><b>More for more:</b> En üstün ürün, premium fiyat (Ferrari, Ritz).</li>
+<li><b>More for the same:</b> Aynı fiyata daha fazlası (Lexus vs Mercedes/BMW).</li>
+<li><b>More for less:</b> Daha fazlasını daha ucuza (kısa vadede kazandırır, sürdürmesi zor).</li>
+<li><b>The same for less:</b> Aynı kaliteyi ucuza (Walmart, Best Buy, DSW).</li>
+<li><b>Less for much less:</b> Daha az performans, çok daha düşük fiyat (düşük maliyetli marketler).</li>
+</ul>
+<h3>Konumlandırma Cümlesi</h3>
+<p>Format: <b>"To (hedef segment ve ihtiyaç), our (marka) is (kavram) that (fark noktası)."</b> Örnek — Volvo: "Güvenliğe önem veren ailelere, Volvo gelişmiş güvenlik özellikleri sunan en güvenli otomobil markasıdır."</p>`},
+
+{id:'mid', t:'Mid Term Summary (İlk 5 Chapter)', exam:'vize', html:`
+<h2>🔵 Mid Term Summary — İlk 5 Chapter Özeti</h2><div class="sub">Vize özeti PDF'i • 14 sayfa • Hocanın kendi vize tekrar dosyası</div>
+<p>Bu PDF hocanın vize öncesi paylaştığı tekrar dosyasıdır; ilk 5 chapter'ın en kritik konularını içerir. Final için de "ağırlıklı midterm soruları olacak" dediği için bu konular önemli:</p>
+<h3>1. Pazarlama Yönetimi Anlayışları (Ch1)</h3>
+<ul>
+<li><b>Production:</b> Bulunabilir + uygun fiyatlı ürün tercih edilir.</li>
+<li><b>Product:</b> En kaliteli/performanslı ürün tercih edilir; sürekli ürün iyileştirme odağı.</li>
+<li><b>Selling:</b> Büyük satış-tanıtım çabası olmadan yeterli satın alma olmaz.</li>
+<li><b>Marketing:</b> Hedef pazarın ihtiyacını bil, tatmini rakipten iyi sun.</li>
+</ul>
+<h3>2. BCG Matrisi (Ch2)</h3>
+<p><b>Stars</b> (yüksek büyüme + yüksek pay, yoğun yatırım) • <b>Cash cows</b> (düşük büyüme + yüksek pay, nakit üretir) • <b>Question marks</b> (yüksek büyüme + düşük pay, çok nakit ister) • <b>Dogs</b> (düşük + düşük).</p>
+<h3>3. Ürün/Pazar Genişleme Matrisi (Ch2)</h3>
+<p>Penetrasyon (BİM, McDonald's) • Pazar geliştirme (Arçelik yeni ülkeler) • Ürün geliştirme (Aptamil Organic) • Çeşitlendirme (Tesla, Koç, Doğuş).</p>
+<h3>4. Makro Çevre & Pazarlama Araştırması (Ch3)</h3>
+<p>Makro çevre güçleri: demografik, ekonomik, doğal, teknolojik, politik, sosyokültürel. Pazarlama araştırması = sistematik tasarım + toplama + analiz + raporlama. Nitel (mülakat, odak grup, gözlem) vs Nicel (anket, deney, ikincil veri analizi).</p>
+<h3>5. Satın Alma Davranışı Türleri & Karar Süreci (Ch4)</h3>
+<p>4 tür: complex / dissonance-reducing / habitual / variety-seeking. Karar süreci 5 aşama: ihtiyaç tanıma → bilgi arama → alternatif değerlendirme → satın alma → satın alma sonrası davranış.</p>
+<h3>6. Segmentasyon & Konumlandırma (Ch5)</h3>
+<p>4 segmentasyon türü (coğrafi, demografik, psikografik, davranışsal — Amazon/Sephora/Hilton örnekleri). Farklılaştırma çizgileri: ürün, hizmet, kanal, insan, imaj. Value proposition = markanın konumlandığı fayda karması (Lexus "more for the same").</p>`},
+
+{id:'ch6', t:'Ch 6 — Ürün, Hizmet ve Markalar', exam:'final', html:`
+<h2>🔴 Chapter 6: Products, Services, and Brands — Building Customer Value</h2><div class="sub">Final konusu • 18 sayfa</div>
+<h3>Ürünün 3 Seviyesi (Figure 8.1)</h3>
+<ul>
+<li><b>Core customer value (Çekirdek değer):</b> Alıcı gerçekte ne satın alıyor? (Starbucks: konforlu ortamda kaliteli kahve DENEYİMİ)</li>
+<li><b>Actual product (Gerçek ürün):</b> Özellikler, tasarım, kalite, marka adı, ambalaj (kahve çeşitleri, yiyecekler).</li>
+<li><b>Augmented product (Genişletilmiş ürün):</b> Ek hizmet ve faydalar (mağaza deneyimi, sadakat programı, uygulama).</li>
+</ul>
+<h3>Tüketici Ürünü Sınıflandırması</h3>
+<ul>
+<li><b>Convenience (Kolaylık):</b> Sık, hemen, az karşılaştırmayla alınır — gazete, şeker, fast food, deterjan.</li>
+<li><b>Shopping (Alışveriş):</b> Uygunluk, kalite, fiyat, stil dikkatle karşılaştırılır — mobilya, araba, beyaz eşya.</li>
+<li><b>Specialty (Özel):</b> Benzersiz özellik/marka kimliği; alıcı özel çaba gösterir — tasarımcı kıyafet, lüks saat, spor araba.</li>
+<li><b>Unsought (Aranmayan):</b> Bilinmeyen ya da normalde düşünülmeyen — hayat sigortası, cenaze hizmetleri, kan bağışı.</li>
+</ul>
+<p>💡 Aynı ürün duruma göre farklı sınıfta olabilir: tatilde unutulan fotoğraf makinesi = convenience; profesyonelin 5000$'lık makinesi = specialty.</p>
+<h3>Bireysel Ürün Kararları (Figure 8.2)</h3>
+<p><b>Product attributes</b> (boyut, renk, özellik, işlevsellik) → <b>Branding</b> (ad, tasarım, semboller) → <b>Packaging</b> (fiziksel kap/sarma) → <b>Labeling</b> (içerik, kullanım talimatı, uyarılar) → <b>Product support services</b> (garanti, tamir, müşteri hizmetleri — AppleCare).</p>
+<h3>Ürün Hattı ve Ürün Karması</h3>
+<ul>
+<li><b>Product line:</b> Benzer işlev gören, aynı müşteri gruplarına satılan ilişkili ürün grubu. <b>Line length</b> = hattaki ürün sayısı.</li>
+<li><b>Line stretching:</b> Hattı yukarı/aşağı fiyat-kalite yönünde genişletme (Mercedes A-Class ile aşağı uzandı).</li>
+<li><b>Line filling:</b> Mevcut aralıktaki boşlukları doldurma (Coca-Cola: Diet Coke, Zero, Life).</li>
+<li><b>Product mix boyutları:</b> <b>Width</b> (farklı hat sayısı), <b>Length</b> (hat içi ürün sayısı), <b>Depth</b> (varyant sayısı), <b>Consistency</b> (hatların tutarlılığı). Örnek: Unilever geniş; Vestel görece dar karma.</li>
+</ul>
+<h3>Marka Adı Seçim Kriterleri</h3>
+<p>1) Fayda ve nitelikleri çağrıştırmalı 2) Söylemesi-tanıması-hatırlaması kolay 3) Ayırt edici 4) Genişletilebilir 5) Küresel pazara çevrilebilir 6) Tescil ve yasal korumaya uygun. (Tesla — mucit Nikola Tesla'dan; Amazon — en büyük nehirden.)</p>`},
+
+{id:'ch7', t:'Ch 7 — Ürün Yaşam Döngüsü (PLC)', exam:'final', html:`
+<h2>🔴 Chapter 7: Managing the Product Life Cycle</h2><div class="sub">Final konusu • 18 sayfa • Bu sunumda 14 soru var</div>
+<h3>PLC'nin 5 Aşaması (Figure 7.1)</h3>
+<ul>
+<li><b>Product development:</b> Satış sıfır, yatırım maliyetleri artar.</li>
+<li><b>Introduction (Tanıtım):</b> Yavaş satış, kâr yok denecek kadar az; farkındalık için yüksek dağıtım-tanıtım gideri (VR başlıkları, elektrikli araçlar, bitkisel et).</li>
+<li><b>Growth (Büyüme):</b> Hızlı pazar kabulü, artan kâr; yeni rakipler girer; ölçek ekonomileri (Starbucks 90'lar, Red Bull, Kindle).</li>
+<li><b>Maturity (Olgunluk):</b> Satış büyümesi yavaşlar, kâr sabitlenir/düşer; çok tedarikçi, ikame ürünler, kapasite fazlası → rekabet. <b>Piyasadaki çoğu ürün bu aşamadadır.</b></li>
+<li><b>Decline (Düşüş):</b> Satışlar düşer, kâr azalır (Kodak film, Sony Walkman).</li>
+</ul>
+<h3>Büyüme Aşaması Stratejileri</h3>
+<p>1) Ürün kalitesini iyileştir 2) Yeni özellik ve modeller ekle 3) Yeni segment ve dağıtım kanallarına gir 4) Reklamı farkındalıktan ürün inancı ve satın almaya kaydır 5) Doğru zamanda fiyat indir (Apple iPad/Watch ile yeni segmentler; Coca-Cola Dasani/Powerade).</p>
+<h3>Olgunluk Aşaması — Modifikasyon Stratejileri</h3>
+<ul>
+<li><b>Modify the market:</b> Yeni kullanıcılar ve segmentler bul.</li>
+<li><b>Modify the product:</b> Kalite, özellik, stil, ambalaj değiştir (LEGO'nun yeniden canlanması; Coca-Cola "New Coke" başarısız deneme).</li>
+<li><b>Modify the marketing mix:</b> 4P'yi değiştir.</li>
+</ul>
+<h3>Düşüş Aşaması — 3 Seçenek</h3>
+<ul>
+<li><b>Maintain:</b> Ürünü koru; yeniden konumlandır/canlandır.</li>
+<li><b>Harvest (Hasat):</b> Maliyetleri azalt (tesis, bakım, Ar-Ge, reklam, satış gücü) ve kısa vadeli kârı topla (Kraft'ın eski markaları).</li>
+<li><b>Drop (Bırak):</b> Ürünü sat veya tasfiye et (P&G'nin Folgers ve Cover Girl satışı).</li>
+</ul>`},
+
+{id:'ch8', t:'Ch 8 — Fiyatlandırma Stratejileri', exam:'final', html:`
+<h2>🔴 Chapter 8: Pricing Strategies</h2><div class="sub">Final konusu • 32 sayfa • Bu sunumda 12 soru var (hesaplama soruları önemli!)</div>
+<p><b>Price:</b> Dar anlamda ürün/hizmet için talep edilen para; geniş anlamda müşterilerin faydalar karşılığında verdikleri TÜM değerlerin toplamı. <b>Pazarlama karmasında gelir üreten tek öğedir; diğerleri maliyettir.</b></p>
+<h3>3 Ana Fiyatlandırma Stratejisi</h3>
+<ul>
+<li><b>Value-based:</b> Müşterinin algıladığı değere göre (lüks/benzersiz ürünler). Müşteri değer algısı = fiyat TAVANI.</li>
+<li><b>Cost-based:</b> Üretim+dağıtım+satış maliyeti + adil getiri (standart/emtia ürünler). Maliyetler = fiyat TABANI.</li>
+<li><b>Competition-based:</b> Rakiplerin strateji, maliyet ve fiyatlarına göre (Caterpillar premium fiyata rağmen değer algısıyla kazanır).</li>
+</ul>
+<h3>Maliyet Türleri</h3>
+<ul>
+<li><b>Fixed costs (Sabit):</b> Üretim/satış düzeyiyle değişmez — kira, ısınma, faiz, yönetici maaşları.</li>
+<li><b>Variable costs (Değişken):</b> Üretimle doğru orantılı — hammadde, ambalaj.</li>
+<li><b>Total costs</b> = sabit + değişken. Üretim arttıkça sabit maliyet daha çok birime bölünür → birim maliyet düşer. Ama tasarım kapasitesi aşılırsa tesis verimsizleşir → birim maliyet ARTAR.</li>
+</ul>
+<h3>📐 Formüller (sınavda hesaplama çıkıyor)</h3>
+<ul>
+<li><b>Markup (cost-plus) fiyatı:</b> unit cost / (1 − istenen satış getirisi). Örnek: 16$/(1−0.2)=20$; Samsung: 270$/(1−0.10)=<b>300$</b>. Dezavantajı: talebi ve rakip fiyatlarını göz ardı eder.</li>
+<li><b>Break-even (başabaş):</b> Toplam maliyet = Toplam gelir → Sabit maliyet / (Fiyat − Birim değişken maliyet). Örnek: 1.000.000/(10−2)=<b>125.000</b>; 100.000/(12−8)=<b>25.000</b>.</li>
+</ul>
+<h3>Piyasa Türleri</h3>
+<ul>
+<li><b>Pure competition:</b> Çok alıcı-satıcı, tek tip emtia (buğday, bakır).</li>
+<li><b>Monopolistic competition:</b> Çok alıcı-satıcı, fiyat ARALIĞI; satıcılar teklifi farklılaştırabilir.</li>
+<li><b>Oligopolistic:</b> Birkaç büyük satıcı.</li>
+<li><b>Pure monopoly:</b> Tek satıcı.</li>
+</ul>
+<p><b>Fiyat esnekliği:</b> talepteki % değişim / fiyattaki % değişim. Inelastic = talep az değişir; elastic = çok değişir.</p>
+<h3>Yeni Ürün Fiyatlandırması</h3>
+<ul>
+<li><b>Market-skimming (kaymağını alma):</b> Yüksek başlangıç fiyatı, gelir katmanlarını sıyırma (iPhone 599$ → 399$ → 199$). Koşullar: kalite-imaj fiyatı desteklemeli, rakipler kolay girememeli.</li>
+<li><b>Market-penetration:</b> Düşük başlangıç fiyatıyla çok alıcı ve büyük pazar payı (Amazon Prime Video vs Netflix).</li>
+</ul>
+<h3>Fiyat Ayarlama Stratejileri (Table 9.2)</h3>
+<p><b>Discount/allowance</b> (erken ödeme, hacim) • <b>Segmented</b> (üye/üye olmayan) • <b>Psychological</b> (99$) • <b>Promotional</b> (yaz indirimi) • <b>Geographical</b> • <b>Dynamic/personalized</b> (Uber yoğun saat) • <b>International</b>.</p>
+<h3>Fiyat Değişiklikleri</h3>
+<p>Fiyat indirimi nedenleri: kapasite fazlası, pazar payı artırma. Fiyat artışı nedenleri: maliyet enflasyonu, talep artışı, arz yetersizliği. Alıcı ve rakip tepkileri mutlaka değerlendirilmeli.</p>`},
+
+{id:'ch9', t:'Ch 9 — Pazarlama Kanalları', exam:'final', html:`
+<h2>🔴 Chapter 9: Marketing Channels — Delivering Customer Value</h2><div class="sub">Final konusu • 8 sayfa</div>
+<p><b>Marketing channel (dağıtım kanalı):</b> Ürün veya hizmetin tüketici ya da işletme kullanıcısı tarafından kullanımına/tüketimine sunulmasına yardımcı olan birbirine bağımlı organizasyonlar kümesi. Kanal kararları diğer tüm pazarlama kararlarını doğrudan etkiler (örn. fiyat, indirim zinciriyle mi butik mağazayla mı çalışıldığına bağlıdır). Nike örneği: spor mağazaları, perakende (Boyner), kendi mağazaları, online perakende (Hepsiburada, Amazon), mobil uygulama.</p>
+<h3>Tedarik Zinciri ve Değer İletim Ağı</h3>
+<ul>
+<li><b>Upstream partners:</b> Hammadde, bileşen, bilgi, finans, uzmanlık sağlayan firmalar.</li>
+<li><b>Downstream partners:</b> Müşteriye bakan pazarlama/dağıtım kanalları — toptancılar ve perakendeciler.</li>
+<li><b>Supply chain</b> "make and sell" (üret-sat) görüşü; <b>demand chain</b> "sense and respond" (algıla-yanıtla) görüşü — planlama hedef müşterinin ihtiyaçlarıyla başlar.</li>
+</ul>
+<h3>Kanal Üyeleri Nasıl Değer Katar? (Figure 9.1)</h3>
+<ul>
+<li>Aracılar işlem sayısını azaltır; üreticilerin dar çeşitli-büyük miktarlı ürünlerini, tüketicilerin istediği geniş çeşitli-küçük miktarlı hale dönüştürür.</li>
+<li>Mal ve hizmetleri kullanıcılardan ayıran <b>zaman, yer ve sahiplik boşluklarını</b> köprüler.</li>
+</ul>
+<h3>Kanal Seviyeleri</h3>
+<ul>
+<li><b>Channel level:</b> Ürünü ve sahipliğini alıcıya yaklaştıran her aracı katmanı.</li>
+<li><b>Direct marketing channel:</b> Aracı yok (üretici → tüketici).</li>
+<li><b>Indirect marketing channel:</b> Bir veya daha fazla aracı seviyesi var.</li>
+</ul>
+<h3>Kanal Tasarımı Süreci</h3>
+<p>1) <b>Müşteri ihtiyaçlarını analiz et</b> (erişim, kolaylık, hizmet beklentisi) → 2) <b>Kanal hedeflerini belirle</b> (pazar kapsamı, memnuniyet, bulunabilirlik, verimlilik) → 3) <b>Ana kanal alternatiflerini tanımla</b> (kendi mağazası, online, toptancı/perakendeci/acente) → 4) <b>Alternatifleri değerlendir</b> (maliyet etkinliği, erişim, kontrol, müşteri deneyimi, kârlılık, lojistik).</p>
+<h3>Pazarlama Lojistiği</h3>
+<p><b>Marketing logistics (fiziksel dağıtım):</b> Malların, hizmetlerin ve ilgili bilgilerin çıkış noktasından tüketim noktasına fiziksel akışını kârlı şekilde planlama, uygulama ve kontrol etme. "Doğru ürünü doğru müşteriye doğru yerde doğru zamanda ulaştırmak."</p>
+<ul>
+<li><b>Inbound logistics:</b> Tedarikçiden fabrikaya.</li>
+<li><b>Outbound logistics:</b> Fabrikadan satıcılara ve müşterilere.</li>
+<li><b>Reverse logistics:</b> İade ürünlerin yeniden kullanımı, geri dönüşümü, imhası.</li>
+</ul>`},
+
+{id:'ch10', t:'Ch 10 — Entegre Pazarlama İletişimi (IMC)', exam:'final', html:`
+<h2>🔴 Chapter 10: Integrated Marketing Communication Strategy</h2><div class="sub">Final konusu • 15 sayfa</div>
+<p><b>IMC:</b> Şirketin birçok iletişim kanalını, organizasyon ve ürünleri hakkında net, tutarlı ve ikna edici bir mesaj verecek şekilde dikkatle entegre etme ve koordine etmesidir.</p>
+<h3>Tutundurma Karması (Promotion Mix) — 5 Araç</h3>
+<ul>
+<li><b>Advertising (Reklam):</b> Belirli bir sponsor tarafından fikir/mal/hizmetin ÜCRETLİ, KİŞİSEL OLMAYAN sunumu — TV, basılı, online, mobil, açık hava. Coğrafi olarak dağınık kitlelere düşük birim maliyetle ulaşır, mesaj tekrarı sağlar ("Share a Coke").</li>
+<li><b>Sales promotion (Satış tutundurma):</b> Satın almayı teşvik eden KISA VADELİ teşvikler — indirim, kupon, teşhir, demo, çekiliş, sadakat programı. Dikkat çeker, aciliyet yaratır.</li>
+<li><b>Personal selling (Kişisel satış):</b> Satış gücünün müşteri kazanma-satış-ilişki amacıyla birebir etkileşimi. Alıcı tercihi, inancı ve aksiyonu oluşturmada EN ETKİLİ yöntem (Tesla showroom danışmanlığı).</li>
+<li><b>Public relations (Halkla ilişkiler):</b> Olumlu tanıtım, iyi kurumsal imaj, olumsuz söylentileri yönetme — haber, sponsorluk, etkinlik. ÇOK İNANDIRICI bir tutundurma biçimi.</li>
+<li><b>Direct & digital marketing:</b> Hedeflenmiş bireysel tüketicilerle anında yanıt ve kalıcı ilişki için doğrudan etkileşim — direct mail, e-posta, SEO, sosyal medya, influencer. Anında, kişiselleştirilmiş, interaktif (Amazon kişisel öneriler).</li>
+</ul>
+<h3>Mesaj Tasarımı — AIDA Modeli</h3>
+<p><b>A</b>ttention (Dikkat çek) → <b>I</b>nterest (İlgiyi koru) → <b>D</b>esire (Arzu uyandır) → <b>A</b>ction (Eylem sağla).</p>
+<p><b>Message content</b> = "ne söyleneceği"; <b>message structure & format</b> = "nasıl söyleneceği" (yenilik, kontrast, dikkat çekici görsel ve başlıklar).</p>
+<h3>Tutundurma Bütçesi Belirleme Yöntemleri</h3>
+<ul>
+<li><b>Affordable method:</b> Yönetimin karşılayabileceğini düşündüğü düzey.</li>
+<li><b>Percentage-of-sales:</b> Mevcut/tahmini satışların belirli yüzdesi.</li>
+<li><b>Competitive-parity:</b> Rakiplerin harcamasına denk bütçe.</li>
+</ul>`},
+];
+
+/* ===================== STATE ===================== */
+let pool=[], idx=0, answers=[], learn=false, autoTimer=null, finished=false;
+
+function filteredPool(){
+  const f=document.getElementById('filterSel').value;
+  if(f==='all') return QUESTIONS.slice();
+  if(f==='vize') return QUESTIONS.filter(q=>q.exam==='vize');
+  if(f==='final') return QUESTIONS.filter(q=>q.exam==='final');
+  const ch=parseInt(f.replace('ch',''));
+  return QUESTIONS.filter(q=>q.ch===ch);
+}
+
+function restart(){
+  stopAuto(); document.getElementById('autoChk').checked=false;
+  pool=filteredPool(); idx=0; finished=false;
+  answers=new Array(pool.length).fill(null);
+  render();
+}
+
+function toggleLearn(){
+  learn=document.getElementById('learnChk').checked;
+  document.getElementById('autoWrap').style.display = learn ? 'flex' : 'none';
+  if(!learn){ stopAuto(); document.getElementById('autoChk').checked=false; }
+  finished=false;
+  render();
+}
+
+let autoDelay=3;
+function changeSpeed(v){
+  autoDelay=parseInt(v);
+  document.getElementById('autoSec').textContent=autoDelay+'sn';
+  if(autoTimer) startAuto();
+}
+function toggleAuto(){
+  if(document.getElementById('autoChk').checked) startAuto(); else stopAuto();
+}
+function startAuto(){
+  stopAuto();
+  const badge=document.getElementById('autoBadge');
+  badge.textContent='▶ Otomatik geçiş aktif ('+autoDelay+'sn)';
+  badge.style.display='block';
+  autoTimer=setInterval(()=>{
+    if(idx < pool.length-1){ idx++; render(); }
+    else { stopAuto(); document.getElementById('autoChk').checked=false; }
+  },autoDelay*1000);
+}
+function stopAuto(){
+  if(autoTimer){ clearInterval(autoTimer); autoTimer=null; }
+  document.getElementById('autoBadge').style.display='none';
+}
+
+function pick(i){
+  if(learn || answers[idx]!==null) return;
+  answers[idx]=i;
+  render();
+}
+
+function go(d){
+  const n=idx+d;
+  if(n<0) return;
+  if(n>=pool.length){
+    if(!learn){ finished=true; stopAuto(); render(); }
+    return;
+  }
+  idx=n; render();
+}
+function jump(i){ finished=false; idx=i; render(); }
+
+function letter(i){ return String.fromCharCode(65+i); }
+
+function render(){
+  renderGrid();
+  const area=document.getElementById('qArea');
+  if(finished){ area.innerHTML=resultHTML(); return; }
+  if(!pool.length){ area.innerHTML='<div class="qcard">Bu filtrede soru yok.</div>'; return; }
+  const q=pool[idx], ans=answers[idx];
+  const examBadge = q.exam==='vize'
+    ? '<span class="badge b-vize">🔵 VİZE PDF’leri</span>'
+    : '<span class="badge b-final">🔴 FİNAL PDF’leri</span>';
+  let opts='';
+  q.o.forEach((o,i)=>{
+    let cls='opt';
+    if(learn){
+      cls+=' locked'+(i===q.a?' correct':'');
+    } else if(ans!==null){
+      cls+=' locked';
+      if(i===q.a) cls+=' correct';
+      else if(i===ans) cls+=' wrong';
+    }
+    opts+=`<div class="${cls}" onclick="pick(${i})"><span class="letter">${letter(i)})</span><span>${o}</span></div>`;
+  });
+  const showExpl = (learn || ans!==null) && q.e;
+  area.innerHTML=`
+  <div class="qcard" id="qcard">
+    <div class="badges">
+      <span class="badge b-ch">Chapter ${q.ch}</span>
+      ${examBadge}
+      <span class="badge b-page">PDF Sayfa ${q.page}</span>
+    </div>
+    <div class="qtext"><b>${idx+1}.</b> ${q.q}</div>
+    <div class="opts">${opts}</div>
+    ${showExpl?`<div class="expl">✅ Doğru cevap: <b>${letter(q.a)}) ${q.o[q.a]}</b><br><br>${q.e}</div>`:''}
+    <div class="navrow">
+      <button class="btn" onclick="go(-1)">← Önceki</button>
+      <button class="btn primary" onclick="go(1)">${idx===pool.length-1 && !learn ? '🏁 Bitir & Sonucu Gör' : 'Sonraki →'}</button>
+    </div>
+    <div class="counter">Soru ${idx+1} / ${pool.length}${!learn?` • Cevaplanan: ${answers.filter(a=>a!==null).length}`:''}</div>
+    <div class="swipehint">📱 Sola / sağa kaydırarak da geçebilirsin</div>
+  </div>`;
+  attachSwipe();
+}
+
+function renderGrid(){
+  const g=document.getElementById('qGrid');
+  g.innerHTML=pool.map((q,i)=>{
+    let cls='qbox';
+    if(learn) cls+=' learn';
+    else if(answers[i]!==null) cls += answers[i]===q.a ? ' ok' : ' bad';
+    if(i===idx && !finished) cls+=' current';
+    return `<div class="${cls}" onclick="jump(${i})">${i+1}</div>`;
+  }).join('');
+}
+
+function resultHTML(){
+  const total=pool.length;
+  const correct=pool.reduce((s,q,i)=>s+(answers[i]===q.a?1:0),0);
+  const wrong=pool.reduce((s,q,i)=>s+(answers[i]!==null&&answers[i]!==q.a?1:0),0);
+  const empty=total-correct-wrong;
+  const pct=Math.round(correct/total*100);
+  const emoji = pct>=85?'🏆':pct>=70?'🎉':pct>=50?'💪':'📚';
+  const msg = pct>=85?'Mükemmel! Sınava hazırsın.':pct>=70?'Çok iyi! Yanlışlarını gözden geçir.':pct>=50?'Fena değil, biraz daha tekrar.':'Özetler sekmesinden konuları tekrar et.';
+  return `<div class="result">
+    <h2>${emoji} Sınav Sonucu</h2>
+    <div class="score-ring" style="color:${pct>=70?'var(--ok)':pct>=50?'var(--warn)':'var(--bad)'}">%${pct}</div>
+    <p style="color:var(--muted); margin-bottom:8px">${msg}</p>
+    <div class="rstats">
+      <div class="rstat"><div class="num g">${correct}</div><div class="lbl">Doğru</div></div>
+      <div class="rstat"><div class="num r">${wrong}</div><div class="lbl">Yanlış</div></div>
+      <div class="rstat"><div class="num y">${empty}</div><div class="lbl">Boş</div></div>
+    </div>
+    <button class="btn primary" style="padding:13px 28px" onclick="restart()">🔄 Yeniden Başla</button>
+    <button class="btn" style="padding:13px 20px; margin-left:8px" onclick="finished=false; idx=0; render()">Soruları İncele</button>
+  </div>`;
+}
+
+/* ===================== SWIPE ===================== */
+let tx=0, ty=0;
+function attachSwipe(){
+  const c=document.getElementById('qcard');
+  if(!c) return;
+  c.addEventListener('touchstart',e=>{ tx=e.changedTouches[0].clientX; ty=e.changedTouches[0].clientY; },{passive:true});
+  c.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.5){
+      if(dx<0) go(1); else go(-1);
+    }
+  },{passive:true});
+}
+
+/* ===================== TABS & SUMMARIES ===================== */
+function switchTab(t){
+  document.getElementById('tabQuiz').classList.toggle('active',t==='quiz');
+  document.getElementById('tabSum').classList.toggle('active',t==='sum');
+  document.getElementById('quizView').style.display = t==='quiz'?'block':'none';
+  document.getElementById('sumView').style.display = t==='sum'?'block':'none';
+  if(t==='sum') stopAuto();
+  else if(learn && document.getElementById('autoChk').checked) startAuto();
+}
+
+let sumIdx=0;
+function renderSummaries(){
+  const pills=document.getElementById('sumPills');
+  pills.innerHTML=SUMMARIES.map((s,i)=>
+    `<button class="pill${i===sumIdx?' active':''}" onclick="showSum(${i})">${s.exam==='vize'?'🔵':'🔴'} ${s.t}</button>`).join('');
+  document.getElementById('sumContent').innerHTML=SUMMARIES[sumIdx].html;
+}
+function showSum(i){ sumIdx=i; renderSummaries(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+/* swipe on summaries too */
+document.getElementById('sumView').addEventListener('touchstart',e=>{ tx=e.changedTouches[0].clientX; ty=e.changedTouches[0].clientY; },{passive:true});
+document.getElementById('sumView').addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.5){
+    if(dx<0 && sumIdx<SUMMARIES.length-1) showSum(sumIdx+1);
+    else if(dx>0 && sumIdx>0) showSum(sumIdx-1);
+  }
+},{passive:true});
+
+/* keyboard arrows on desktop */
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('quizView').style.display==='none') return;
+  if(e.key==='ArrowRight') go(1);
+  if(e.key==='ArrowLeft') go(-1);
+});
+
+restart();
+renderSummaries();
+</script>
+</body>
+</html>
